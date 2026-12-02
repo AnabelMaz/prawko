@@ -102,7 +102,7 @@ test.describe('Results screen back button', () => {
     const backBtn = page.locator('#results .screen-header .btn-back');
     await expect(backBtn).toHaveAttribute('data-navigate', 'categories');
     await expect(backBtn).toHaveAttribute('data-i18n', 'backToCategories');
-    await expect(backBtn).toHaveText(/← Powrót do kategorii/);
+    await expect(backBtn).toHaveText(/← Do kategorii/);
   });
 
   test('results back button navigates to categories', async ({ page }) => {
@@ -2304,9 +2304,14 @@ test.describe('Local profiles', () => {
     await expect(page.locator('#history')).toHaveClass(/active/);
     await expect(page.locator('.history-intro')).toBeVisible();
     await expect(page.locator('.history-item')).toHaveCount(1);
+    await expect(page.locator('.history-item-number')).toHaveText('#1');
     await expect(page.locator('.history-item-category')).toHaveText('B');
     await expect(page.locator('.history-item-score')).toContainText('70/74');
     await expect(page.locator('.history-item-parts')).toContainText('44');
+    await expect(page.locator('#history .btn-history-to-categories')).toBeVisible();
+    await expect(page.locator('#history .btn-history-to-categories')).toHaveText(/^Do kategorii$/);
+    await expect(page.locator('#history .btn-clear-history')).toHaveClass(/btn-danger/);
+    await expect(page.locator('#history .btn-clear-history')).not.toHaveClass(/btn-secondary/);
   });
 
   test('clear history and clear learn confirm buttons use clear/cancel labels', async ({ page }) => {
@@ -3036,11 +3041,16 @@ test.describe('Exam results question review', () => {
     await page.click('.btn-confirm-end');
     await page.waitForSelector('#results.active');
 
-    const navBox = await page.locator('#results .results-nav').boundingBox();
+    const midNav = page.locator('#results .results-nav:not(.results-nav-footer)');
+    const footNav = page.locator('#results .results-nav-footer');
+    const navBox = await midNav.boundingBox();
     const reviewBox = await page.locator('#results .review-list').boundingBox();
+    const footBox = await footNav.boundingBox();
     expect(navBox).toBeTruthy();
     expect(reviewBox).toBeTruthy();
+    expect(footBox).toBeTruthy();
     expect(navBox.y + navBox.height).toBeLessThanOrEqual(reviewBox.y + 24);
+    expect(footBox.y).toBeGreaterThanOrEqual(reviewBox.y + reviewBox.height - 24);
     await expect(page.locator('.result-verdict')).toHaveText(/NIEZDANY/);
 
     const first = page.locator('.review-item').first();
@@ -3056,9 +3066,21 @@ test.describe('Exam results question review', () => {
 
     await expect(page.locator('#results')).toHaveAttribute('data-results-origin', 'live');
     await expect(page.locator('#results .results-title')).toHaveText(/Wynik egzaminu/);
-    await expect(page.locator('#results .screen-header .btn-back')).toHaveAttribute('data-navigate', 'categories');
-    await expect(page.locator('#results .btn-retry')).toBeVisible();
-    await expect(page.locator('#results .btn-results-history')).toBeVisible();
+    const liveBack = page.locator('#results .screen-header .btn-back');
+    await expect(liveBack).toHaveAttribute('data-navigate', 'categories');
+    await expect(liveBack).toHaveText(/← Do kategorii/);
+    await expect(midNav.locator('.btn-retry')).toBeVisible();
+    await expect(midNav.locator('.btn-results-history')).toBeVisible();
+    await expect(midNav.locator('.btn-results-categories')).toBeHidden();
+    await expect(footNav.locator('.btn-retry')).toBeVisible();
+    await expect(footNav.locator('.btn-results-history')).toBeVisible();
+    await expect(footNav.locator('.btn-results-categories')).toBeVisible();
+    await expect(footNav.locator('.btn-results-categories')).toHaveText(/^Do kategorii$/);
+    await expect(footNav.locator('button:not([hidden])')).toHaveText([
+      /Spróbuj ponownie/,
+      /Historia egzaminów/,
+      /^Do kategorii$/,
+    ]);
     await expect(page.locator('#results .results-meta')).toBeHidden();
 
     await first.locator('summary').click();
@@ -3263,14 +3285,39 @@ test.describe('Exam history question review', () => {
     await expect(page.locator('#results')).toHaveAttribute('data-results-origin', 'history');
     await expect(page.locator('#results .results-title')).toHaveText(/Przegląd egzaminu/);
     await expect(page.locator('#results .results-meta')).toBeVisible();
+    await expect(page.locator('#results .results-meta')).toContainText(/#1/);
     await expect(page.locator('#results .results-meta')).toContainText('B');
-    await expect(page.locator('#results .btn-retry')).toBeHidden();
-    await expect(page.locator('#results .btn-results-history')).toBeHidden();
+    const midNav = page.locator('#results .results-nav:not(.results-nav-footer)');
+    const footNav = page.locator('#results .results-nav-footer');
+    await expect(midNav.locator('.btn-retry')).toBeHidden();
+    await expect(midNav.locator('.btn-results-history')).toBeHidden();
+    await expect(midNav.locator('.btn-results-categories')).toBeVisible();
+    await expect(midNav.locator('.btn-results-categories')).toHaveText(/^Do kategorii$/);
+    await expect(footNav.locator('.btn-retry')).toBeHidden();
+    await expect(footNav.locator('.btn-results-history')).toBeVisible();
+    await expect(footNav.locator('.btn-results-history')).toHaveText(/Do listy egzaminów/);
+    await expect(footNav.locator('.btn-results-history')).toHaveAttribute('data-navigate', 'history');
+    await expect(footNav.locator('.btn-results-categories')).toBeVisible();
+    await expect(footNav.locator('.btn-results-categories')).toHaveText(/^Do kategorii$/);
+    await expect(footNav.locator('button:not([hidden])')).toHaveText([
+      /Do listy egzaminów/,
+      /^Do kategorii$/,
+    ]);
+    const reviewBox = await page.locator('#results .review-list').boundingBox();
+    const footBox = await footNav.boundingBox();
+    expect(reviewBox).toBeTruthy();
+    expect(footBox).toBeTruthy();
+    expect(footBox.y).toBeGreaterThanOrEqual(reviewBox.y + reviewBox.height - 24);
+    await footNav.locator('.btn-results-history').scrollIntoViewIfNeeded();
+    await expect(footNav.locator('.btn-results-history')).toBeInViewport();
     const histBack = page.locator('#results .screen-header .btn-back');
     await expect(histBack).toHaveAttribute('data-navigate', 'history');
-    await expect(histBack).toHaveText(/Powrót do historii/);
+    await expect(histBack).toHaveText(/← Do listy egzaminów/);
     await histBack.click();
     await page.waitForSelector('#history.active');
+    await expect(page.locator('.history-item-number')).toHaveText('#1');
+    await expect(page.locator('#history .btn-history-to-categories')).toBeVisible();
+    await expect(page.locator('#history .btn-history-to-categories')).toHaveText(/^Do kategorii$/);
   });
 
   test('profile export round-trips compact exam answers', async ({ page }) => {

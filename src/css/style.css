@@ -2764,10 +2764,24 @@ footer a {
   display: none;
 }
 
-/* History review: no immediate retry / redundant history shortcut */
-#results[data-results-origin="history"] .btn-retry,
-#results[data-results-origin="history"] .btn-results-history {
+/* History review: no retry; list + categories stay (top and bottom exits). */
+#results[data-results-origin="history"] .btn-retry[hidden],
+#results .btn-retry[hidden],
+#results .btn-results-history[hidden] {
   display: none;
+}
+
+.history-item-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.history-item-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  opacity: 0.85;
 }
 
 /* Score circle */
@@ -4867,6 +4881,11 @@ html[data-ui-mode="fit"] #quiz.active:not(.exam-active) .learn-nav button {
   padding: 8px 20px 20px;
 }
 
+.results-nav-footer {
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+
 /* Data source content */
 .source-content {
   max-width: 700px;
@@ -6642,6 +6661,11 @@ html[data-exam-skin="panel"] #quiz .review-answers.abc-answers .answer-btn.corre
 }
 
 .history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   padding: 16px 0 32px;
 }

@@ -220,7 +220,8 @@ async function paintExamResults(row) {
   const hydrated = await ensureHydratedResult(row);
   if (!hydrated) return false;
   const origin = resultsDisplayIndex != null ? 'history' : 'live';
-  renderResults(hydrated, { origin });
+  const examNumber = resultsDisplayIndex != null ? resultsDisplayIndex + 1 : null;
+  renderResults(hydrated, { origin, examNumber });
   return true;
 }
 
@@ -1228,8 +1229,8 @@ async function init() {
 
   document.getElementById('category-search')?.addEventListener('input', applyCategorySearch);
 
-  // Retry button
-  document.querySelector('.btn-retry')?.addEventListener('click', () => {
+  // Retry buttons (mid + footer on #results)
+  const restartLastExam = () => {
     setAppMode('exam');
     const lastCat = getLastExamCategory() || loadHistory().at(-1)?.category;
     if (!lastCat) {
@@ -1238,6 +1239,9 @@ async function init() {
     }
     pendingCategory = lastCat;
     navigate('quiz');
+  };
+  document.querySelectorAll('.btn-retry').forEach((btn) => {
+    btn.addEventListener('click', restartLastExam);
   });
 
   // Theme toggle

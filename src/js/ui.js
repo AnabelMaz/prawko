@@ -1334,18 +1334,61 @@ function reviewOutcome(item) {
   return 'skip';
 }
 
-function formatExamReviewMeta(row) {
+function formatExamReviewMeta(row, examNumber) {
   if (!row?.category || !row?.date) return '';
   const date = new Date(row.date).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'pl-PL', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
+  const n = Number(examNumber);
   return t('examReviewMeta')
+    .replace('{number}', Number.isFinite(n) && n > 0 ? String(n) : '—')
     .replace('{category}', String(row.category))
     .replace('{date}', date);
 }
 
+function examHistoryNumberLabel(storageIndex) {
+  const n = Number(storageIndex) + 1;
+  if (!Number.isFinite(n) || n < 1) return '';
+  return t('historyExamNumber').replace('{n}', String(n));
+}
+
+function syncResultsNavBelt(nav, {
+  showRetry,
+  showHistory,
+  showCategories,
+  historyPrimary,
+  fromHistory,
+}) {
+  if (!nav) return;
+  const retry = nav.querySelector('.btn-retry');
+  const toHistory = nav.querySelector('.btn-results-history');
+  const toCategories = nav.querySelector('.btn-results-categories');
+  if (retry) {
+    retry.hidden = !showRetry;
+    retry.classList.toggle('btn-primary', showRetry && !fromHistory);
+    retry.classList.toggle('btn-secondary', !(showRetry && !fromHistory));
+  }
+  if (toHistory) {
+    toHistory.hidden = !showHistory;
+    const histKey = fromHistory ? 'toExamList' : 'examHistory';
+    toHistory.dataset.i18n = histKey;
+    toHistory.setAttribute('data-navigate', 'history');
+    toHistory.textContent = t(histKey);
+    toHistory.classList.toggle('btn-primary', !!historyPrimary);
+    toHistory.classList.toggle('btn-secondary', !historyPrimary);
+  }
+  if (toCategories) {
+    toCategories.hidden = !showCategories;
+    toCategories.dataset.i18n = 'toCategories';
+    toCategories.setAttribute('data-navigate', 'categories');
+    toCategories.textContent = t('toCategories');
+    toCategories.classList.add('btn-secondary');
+    toCategories.classList.remove('btn-primary');
+  }
+}
+
 /** Toggle #results chrome for a fresh exam finish vs opening a history row. */
-export function syncResultsChrome(origin, row = null) {
+export function syncResultsChrome(origin, row = null, examNumber = null) {
   const screen = document.getElementById('results');
   if (!screen) return;
   const fromHistory = origin === 'history';
@@ -1354,6 +1397,8 @@ export function syncResultsChrome(origin, row = null) {
   const back = screen.querySelector('.screen-header .btn-back');
   const title = screen.querySelector('.results-title');
   const meta = screen.querySelector('.results-meta');
+  const mid = screen.querySelector('.results-nav:not(.results-nav-footer)');
+  const footer = screen.querySelector('.results-nav-footer');
   if (back) {
     const backKey = fromHistory ? 'backToHistory' : 'backToCategories';
     back.dataset.i18n = backKey;
@@ -1365,22 +1410,61 @@ export function syncResultsChrome(origin, row = null) {
     title.dataset.i18n = titleKey;
     title.textContent = t(titleKey);
   }
+  if (fromHistory) {
+    // Mid: categories only (list exit is already in the header).
+    syncResultsNavBelt(mid, {
+      showRetry: false,
+      showHistory: false,
+      showCategories: true,
+      historyPrimary: false,
+      fromHistory,
+    });
+    // Footer: list (near) then categories (far).
+    syncResultsNavBelt(footer, {
+      showRetry: false,
+      showHistory: true,
+      showCategories: true,
+      historyPrimary: true,
+      fromHistory,
+    });
+  } else {
+    // Mid: retry + history (categories already in the header).
+    syncResultsNavBelt(mid, {
+      showRetry: true,
+      showHistory: true,
+      showCategories: false,
+      historyPrimary: false,
+      fromHistory,
+    });
+    // Footer: retry → history → categories.
+    syncResultsNavBelt(footer, {
+      showRetry: true,
+      showHistory: true,
+      showCategories: true,
+      historyPrimary: false,
+      fromHistory,
+    });
+  }
   if (meta) {
     if (fromHistory && row?.category && row?.date) {
       meta.dataset.category = String(row.category);
       meta.dataset.date = String(row.date);
-      meta.textContent = formatExamReviewMeta(row);
+      const n = Number(examNumber ?? row.examNumber ?? meta.dataset.examNumber);
+      if (Number.isFinite(n) && n > 0) meta.dataset.examNumber = String(n);
+      else delete meta.dataset.examNumber;
+      meta.textContent = formatExamReviewMeta(row, meta.dataset.examNumber);
       meta.hidden = false;
     } else {
       delete meta.dataset.category;
       delete meta.dataset.date;
+      delete meta.dataset.examNumber;
       meta.textContent = '';
       meta.hidden = true;
     }
   }
 }
 
-export function renderResults(result, { origin = 'live' } = {}) {
+export function renderResults(result, { origin = 'live', examNumber = null } = {}) {
   const scoreValue = document.querySelector('.score-value');
   const scoreMax = document.querySelector('.score-max');
   const verdict = document.querySelector('.result-verdict');
@@ -1393,7 +1477,7 @@ export function renderResults(result, { origin = 'live' } = {}) {
   const reviewList = document.querySelector('.incorrect-list');
   const scoreCircle = document.querySelector('.score-circle');
 
-  syncResultsChrome(origin, result);
+  syncResultsChrome(origin, result, examNumber);
 
   scoreValue.textContent = result.score;
   if (scoreMax) scoreMax.textContent = `/ ${result.maxPoints}`;
@@ -1544,6 +1628,7 @@ export function renderHistory() {
     const item = document.createElement('div');
     item.className = 'history-item';
     const storageIndex = history.length - 1 - visualIndex;
+    const examNumber = storageIndex + 1;
     if (historyRowHasReview(r)) {
       item.classList.add('history-item-review');
       item.dataset.historyIndex = String(storageIndex);
@@ -1554,15 +1639,21 @@ export function renderHistory() {
 
     const info = document.createElement('div');
     info.className = 'history-item-info';
+    const head = document.createElement('div');
+    head.className = 'history-item-head';
+    const num = document.createElement('span');
+    num.className = 'history-item-number';
+    num.textContent = examHistoryNumberLabel(storageIndex);
     const cat = document.createElement('div');
     cat.className = 'history-item-category';
     cat.textContent = r.category;
+    head.append(num, cat);
     const date = document.createElement('div');
     date.className = 'history-item-date';
     date.textContent = new Date(r.date).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'pl-PL', {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
     });
-    info.append(cat, date);
+    info.append(head, date);
     if (Number.isFinite(r.basicScore) && Number.isFinite(r.specialistScore)) {
       const parts = document.createElement('div');
       parts.className = 'history-item-parts';
@@ -1704,7 +1795,8 @@ export function applyLanguage() {
     syncResultsChrome(results.dataset.resultsOrigin, {
       category: meta.dataset.category,
       date: meta.dataset.date,
-    });
+      examNumber: meta.dataset.examNumber,
+    }, meta.dataset.examNumber);
   }
   ensureCategorySearchUi();
   ensureQuizModeUi();
