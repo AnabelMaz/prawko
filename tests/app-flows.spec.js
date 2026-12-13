@@ -48,6 +48,9 @@ test.describe('App flows', () => {
     await expect(page.locator('#quiz')).toHaveClass(/exam-practice/);
     await expect(page.locator('.answer-btn').first()).toBeEnabled();
     await expect(page.locator('.btn-exam-next')).toHaveClass(/visible/);
+    await expect(page.locator('.btn-exam-next.visible')).toBeDisabled();
+    await page.locator('.answer-btn').first().click();
+    await expect(page.locator('.btn-exam-next.visible')).toBeEnabled();
   });
 
   test('START is only on film questions; photos stay visible during read time', async ({ page }) => {

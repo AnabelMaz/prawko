@@ -376,8 +376,11 @@ function updateExamNextButton() {
   if (!btn) return;
   const running = Boolean(state?.started && !state?.finished);
   const lastScored = running && isOnLastQuestion() && !isPracticeItem();
+  const item = running ? currentItem() : null;
+  const needsAnswer = Boolean(item && !item.locked && !item.given);
   btn.classList.toggle('visible', running);
-  btn.disabled = !running || lastScored || isNextGuarded();
+  // Keep NEXT_GUARD_MS anti-double-click; also require a selected answer before Next.
+  btn.disabled = !running || lastScored || isNextGuarded() || needsAnswer;
 }
 
 function setPhaseLabel(key) {
@@ -778,7 +781,7 @@ function beginAnswerPhase() {
       finishExam();
       return;
     }
-    confirmAndAdvance();
+    confirmAndAdvance({ allowEmpty: true });
   });
   updateExamNextButton();
   updateFilmStartButton();
@@ -794,10 +797,12 @@ function handleAnswer(answer) {
   updateExamNextButton();
 }
 
-function confirmAndAdvance() {
+/** @param {{ allowEmpty?: boolean }} [opts] allowEmpty: timer expiry may skip without an answer. */
+function confirmAndAdvance(opts = {}) {
   if (!state || state.finished || !state.started || isNextGuarded()) return;
   const item = currentItem();
   if (!item || item.locked) return;
+  if (!opts.allowEmpty && !item.given) return;
   // Last scored question has no Next: keep the answer clock running until it expires.
   if (isOnLastQuestion() && !isPracticeItem()) return;
   const next = state.questions[state.currentIndex + 1];

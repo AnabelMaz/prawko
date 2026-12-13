@@ -3500,7 +3500,9 @@ test.describe('Exam feeds learn progress', () => {
     await startExamMode(page);
     await expect(page.locator('#quiz')).toHaveClass(/exam-practice/);
     await page.waitForSelector('.answers .answer-btn');
+    await expect(page.locator('.btn-exam-next.visible')).toBeDisabled();
     await page.locator('.answers .answer-btn').first().click();
+    await expect(page.locator('.btn-exam-next.visible')).toBeEnabled();
     await page.locator('.btn-exam-next.visible').click();
     const learn = await page.evaluate(() => localStorage.getItem('prawko_p_p1_learn'));
     expect(learn == null || learn === '' || learn === '{}').toBeTruthy();
