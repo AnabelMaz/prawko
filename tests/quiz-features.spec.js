@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { goToCategories, cycleLanguage, cycleSkin, learnCatalogLabel, waitForUiHold, enablePracticeExam } = require('./helpers');
+const { goToCategories, cycleLanguage, cycleSkin, learnCatalogLabel, waitForUiHold, enablePracticeExam, enableExamNextLock } = require('./helpers');
 const TINY_MP4 = require('./tiny-mp4');
 const TRIM_MP4 = require('fs').readFileSync(require('path').join(__dirname, 'trim-1s.mp4'));
 
@@ -801,13 +801,13 @@ test.describe('Language switch during quiz', () => {
 
     // Check that data-i18n elements update (e.g., nav buttons)
     const prevPl = await page.textContent('.btn-prev');
-    expect(prevPl.trim()).toBe('Poprzednie Pytanie');
+    expect(prevPl.trim()).toBe('Poprzednie pytanie');
 
     await cycleLanguage(page);
     await page.waitForTimeout(500);
 
     const prevEn = await page.textContent('.btn-prev');
-    expect(prevEn.trim()).toBe('Previous Question');
+    expect(prevEn.trim()).toBe('Previous question');
   });
 
   test('switching language updates question text in exam mode', async ({ page }) => {
@@ -2138,12 +2138,19 @@ test.describe('Local profiles', () => {
     await expect(learnRow.locator('.profile-pref-inline [data-i18n="profileLearnForget"]')).toHaveText('Zapominanie');
     await expect(examsRow.locator('.profile-practice-exam')).toBeVisible();
     await expect(examsRow.locator('.profile-pref-inline [data-i18n="profilePracticeExam"]')).toHaveText('Próbny');
+    const lockRow = page.locator('.profile-stat-row').filter({ has: page.locator('.profile-exam-next-lock') });
+    await expect(lockRow.locator('.profile-exam-next-lock')).toBeVisible();
+    await expect(lockRow.locator('.profile-exam-next-lock')).not.toBeChecked();
+    await expect(lockRow.locator('.profile-pref-inline [data-i18n="profileExamNextLock"]')).toHaveText('Blokuj');
     await learnRow.locator('label[for="profile-learn-forget"] .ui-help-btn').click();
     const tip = page.locator('.ui-help-popover');
     await expect(tip).toBeVisible();
     await expect(tip).toContainText(/30 dniach|60 dniach|zapomniane/i);
     await examsRow.locator('label[for="profile-practice-exam"] .ui-help-btn').click();
     await expect(tip).toContainText(/rozgrzewkę|bez punktów/i);
+    await lockRow.locator('label[for="profile-exam-next-lock"] .ui-help-btn').click();
+    await expect(tip).toContainText(/Nie pozwala na egzaminie|przejść dalej/i);
+    await expect(tip).toContainText(/odpowiedzi/i);
     await page.locator('.ui-help-host:has(.profile-stat-learn) .ui-help-btn').click();
     await expect(tip).toContainText(/postęp nauki|Umiem/i);
     const learnStat = await page.locator('.profile-stat-learn').boundingBox();
@@ -2155,6 +2162,10 @@ test.describe('Local profiles', () => {
     expect(Math.abs(forgetBox.x - practiceBox.x)).toBeLessThan(2);
     expect(Math.abs(forgetBox.y - learnStat.y)).toBeLessThan(12);
     expect(Math.abs(practiceBox.y - examsStat.y)).toBeLessThan(12);
+    const lockBox = await lockRow.locator('.profile-pref-inline').boundingBox();
+    const gapForgetPractice = practiceBox.y - (forgetBox.y + forgetBox.height);
+    const gapPracticeLock = lockBox.y - (practiceBox.y + practiceBox.height);
+    expect(Math.abs(gapForgetPractice - gapPracticeLock)).toBeLessThan(3);
     await expect(page.locator('.profile-action-history')).toHaveCount(0);
     await expect(page.locator('.profile-action-rename')).toHaveCount(0);
     await expect(page.locator('.profile-action-new')).toHaveCount(0);
@@ -3494,6 +3505,7 @@ test.describe('Exam feeds learn progress', () => {
 
   test('practice exam answers do not write learn progress', async ({ page }) => {
     await enablePracticeExam(page);
+    await enableExamNextLock(page);
     await page.addInitScript(() => {
       localStorage.removeItem('prawko_p_p1_learn');
     });
@@ -3506,5 +3518,50 @@ test.describe('Exam feeds learn progress', () => {
     await page.locator('.btn-exam-next.visible').click();
     const learn = await page.evaluate(() => localStorage.getItem('prawko_p_p1_learn'));
     expect(learn == null || learn === '' || learn === '{}').toBeTruthy();
+  });
+
+  test('without Blokuj, Next unlocks after the start guard without an answer', async ({ page }) => {
+    await startExamMode(page);
+    await page.waitForSelector('.answers .answer-btn');
+    await expect(page.locator('.btn-exam-next.visible')).toBeEnabled({ timeout: 2500 });
+    await page.locator('.btn-exam-next.visible').click();
+    await expect(page.locator('.question-progress')).toContainText('2');
+  });
+
+  test('with Blokuj, Next stays disabled until an answer', async ({ page }) => {
+    await enableExamNextLock(page);
+    await startExamMode(page);
+    await page.waitForSelector('.answers .answer-btn');
+    await expect(page.locator('.btn-exam-next.visible')).toBeDisabled();
+    await page.locator('.answers .answer-btn').first().click();
+    await expect(page.locator('.btn-exam-next.visible')).toBeEnabled({ timeout: 2500 });
+  });
+
+  test('without Blokuj, answer time expiry advances even while end-guard would block Next', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await goToCategories(page);
+    await page.click('.mode-btn[data-mode="exam"]');
+    await page.click('.category-grid .category-card[data-category="PT"]');
+    await page.waitForSelector('.modal-overlay.active');
+    await page.locator('.btn-confirm-end').click({ force: true });
+    await page.waitForSelector('#quiz.active');
+    await page.waitForSelector('.answers .answer-btn');
+    await page.clock.fastForward(1100);
+
+    const progress = await page.locator('.question-progress').textContent();
+    const isBasic = await page.locator('.yn-answers').count();
+    if (isBasic) {
+      await page.clock.fastForward(20000);
+      if (await page.locator('#quiz video').count()) {
+        await page.evaluate(() => {
+          document.querySelector('#quiz video')?.dispatchEvent(new Event('ended'));
+        });
+      }
+      await page.clock.fastForward(16000);
+    } else {
+      await page.clock.fastForward(51000);
+    }
+    await expect(page.locator('.question-progress')).not.toHaveText(progress);
   });
 });

@@ -234,6 +234,7 @@ export function profileRemove(legacyKey) {
 
 const PRACTICE_EXAM_KEY = 'prawko_practice_exam';
 const LEARN_FORGET_KEY = 'prawko_learn_forget';
+const EXAM_NEXT_LOCK_KEY = 'prawko_exam_next_lock';
 
 export function getPracticeExamEnabled() {
   return profileGet(PRACTICE_EXAM_KEY) === '1';
@@ -249,6 +250,15 @@ export function getLearnForgetEnabled() {
 
 export function setLearnForgetEnabled(enabled) {
   return profileSet(LEARN_FORGET_KEY, enabled ? '1' : '0');
+}
+
+/** When on: Next stays disabled until an answer or the question timer ends. Default off. */
+export function getExamNextLockEnabled() {
+  return profileGet(EXAM_NEXT_LOCK_KEY) === '1';
+}
+
+export function setExamNextLockEnabled(enabled) {
+  return profileSet(EXAM_NEXT_LOCK_KEY, enabled ? '1' : '0');
 }
 
 export function setActiveProfile(id) {

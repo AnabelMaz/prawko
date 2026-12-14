@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { goToCategories, enablePracticeExam, recentCategoryIds } = require('./helpers');
+const { goToCategories, enablePracticeExam, enableExamNextLock, recentCategoryIds } = require('./helpers');
 
 async function openCategories(page) {
   await page.goto('/');
@@ -40,6 +40,7 @@ test.describe('App flows', () => {
 
   test('exam starts with an unscored practice banner', async ({ page }) => {
     await enablePracticeExam(page);
+    await enableExamNextLock(page);
     await startExamMode(page);
     await page.click('.btn-confirm-end');
     await page.waitForSelector('#quiz.active');

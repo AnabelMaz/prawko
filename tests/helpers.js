@@ -38,6 +38,12 @@ async function enablePracticeExam(page) {
   });
 }
 
+async function enableExamNextLock(page) {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('prawko_p_p1_exam_next_lock', '1'); } catch {}
+  });
+}
+
 async function recentCategoryIds(page) {
   return page.evaluate(() => {
     const raw = localStorage.getItem('prawko_p_p1_recent_categories')
@@ -86,6 +92,7 @@ module.exports = {
   goToCategories,
   waitForQuestionBank,
   enablePracticeExam,
+  enableExamNextLock,
   recentCategoryIds,
   clickControl,
   cycleLanguage,

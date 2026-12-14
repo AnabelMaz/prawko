@@ -15,6 +15,7 @@ import {
   deleteProfile,
   formatProfileName,
   getActiveProfileId,
+  getExamNextLockEnabled,
   getLearnForgetEnabled,
   getPracticeExamEnabled,
   importProfileSnapshot,
@@ -24,6 +25,7 @@ import {
   renameProfile,
   snapshotActiveProfile,
   setActiveProfile,
+  setExamNextLockEnabled,
   setLearnForgetEnabled,
   setPracticeExamEnabled,
 } from './profiles.js';
@@ -647,6 +649,14 @@ function fillProfilePanel() {
     practiceLabel.setAttribute('aria-label', t('profilePracticeExam'));
     attachHelp(practiceLabel, () => t('profilePracticeExamHint'), { inside: true });
   }
+  const nextLockBox = document.querySelector('.profile-exam-next-lock');
+  if (nextLockBox) nextLockBox.checked = getExamNextLockEnabled();
+  const nextLockLabel = document.querySelector('label[for="profile-exam-next-lock"]');
+  if (nextLockLabel) {
+    nextLockLabel.removeAttribute('title');
+    nextLockLabel.setAttribute('aria-label', t('profileExamNextLock'));
+    attachHelp(nextLockLabel, () => t('profileExamNextLockHint'), { inside: true });
+  }
   const forgetBox = document.querySelector('.profile-learn-forget');
   if (forgetBox) forgetBox.checked = getLearnForgetEnabled();
   const forgetLabel = document.querySelector('label[for="profile-learn-forget"]');
@@ -967,6 +977,9 @@ function setupProfileSwitcher() {
 
   panel.querySelector('.profile-practice-exam')?.addEventListener('change', (e) => {
     setPracticeExamEnabled(Boolean(e.target.checked));
+  });
+  panel.querySelector('.profile-exam-next-lock')?.addEventListener('change', (e) => {
+    setExamNextLockEnabled(Boolean(e.target.checked));
   });
   panel.querySelector('.profile-learn-forget')?.addEventListener('change', (e) => {
     setLearnForgetEnabled(Boolean(e.target.checked));

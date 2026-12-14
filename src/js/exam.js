@@ -16,7 +16,7 @@ import {
 import { saveResult, saveLearnAnswer } from './stats.js';
 import { t, getLang } from './i18n.js';
 import { refitUiScale } from './scale.js';
-import { getPracticeExamEnabled } from './profiles.js';
+import { getExamNextLockEnabled, getPracticeExamEnabled } from './profiles.js';
 
 let state = null;
 let lastExamCategory = null;
@@ -371,16 +371,28 @@ function armNextGuard() {
   }, NEXT_GUARD_MS);
 }
 
+/**
+ * Last NEXT_GUARD_MS of the answer clock only (not read/watch).
+ * Start-of-question anti-misclick is armNextGuard in showQuestion.
+ */
+function isNearAnswerEnd() {
+  if (!state?.started || state.finished) return false;
+  if (state.phase !== 'answer') return false;
+  if (state.clockSource !== 'question' || !state.questionTimer) return false;
+  return state.questionTimer.remaining <= NEXT_GUARD_MS / 1000;
+}
+
 function updateExamNextButton() {
   const btn = document.querySelector('.btn-exam-next');
   if (!btn) return;
   const running = Boolean(state?.started && !state?.finished);
   const lastScored = running && isOnLastQuestion() && !isPracticeItem();
   const item = running ? currentItem() : null;
-  const needsAnswer = Boolean(item && !item.locked && !item.given);
+  const needsAnswer = getExamNextLockEnabled()
+    && Boolean(item && !item.locked && !item.given);
   btn.classList.toggle('visible', running);
-  // Keep NEXT_GUARD_MS anti-double-click; also require a selected answer before Next.
-  btn.disabled = !running || lastScored || isNextGuarded() || needsAnswer;
+  // Start guard + end-of-answer-clock guard always; answer lock only when profile "Blokuj" is on.
+  btn.disabled = !running || lastScored || isNextGuarded() || needsAnswer || isNearAnswerEnd();
 }
 
 function setPhaseLabel(key) {
@@ -442,6 +454,7 @@ function startQuestionTimer(seconds, onExpire) {
   state.questionTimer.onTick = (remaining, total) => {
     if (state?.clockSource !== 'question') return;
     paintQuestionClock(remaining, total);
+    updateExamNextButton();
   };
   state.questionTimer.onExpire = () => {
     if (state?.clockSource !== 'question') return;
@@ -642,6 +655,7 @@ function showQuestion() {
   if (!state || state.finished || !state.started) return;
   stopWatchClock();
   stopQuestionClock();
+  armNextGuard();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   const item = currentItem();
   const q = item.question;
@@ -797,12 +811,14 @@ function handleAnswer(answer) {
   updateExamNextButton();
 }
 
-/** @param {{ allowEmpty?: boolean }} [opts] allowEmpty: timer expiry may skip without an answer. */
+/** @param {{ allowEmpty?: boolean }} [opts] allowEmpty: answer-clock expiry may skip without an answer. */
 function confirmAndAdvance(opts = {}) {
-  if (!state || state.finished || !state.started || isNextGuarded()) return;
+  if (!state || state.finished || !state.started) return;
+  // Manual Next respects start/end click guards; timer expiry must always advance.
+  if (!opts.allowEmpty && (isNextGuarded() || isNearAnswerEnd())) return;
   const item = currentItem();
   if (!item || item.locked) return;
-  if (!opts.allowEmpty && !item.given) return;
+  if (!opts.allowEmpty && !item.given && getExamNextLockEnabled()) return;
   // Last scored question has no Next: keep the answer clock running until it expires.
   if (isOnLastQuestion() && !isPracticeItem()) return;
   const next = state.questions[state.currentIndex + 1];
@@ -825,7 +841,6 @@ function advanceQuestion() {
     return;
   }
   state.currentIndex++;
-  armNextGuard();
   showQuestion();
 }
 
