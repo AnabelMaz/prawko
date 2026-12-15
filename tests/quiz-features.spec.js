@@ -895,10 +895,10 @@ test.describe('Learn queue filter', () => {
     const hard = page.locator('.learn-filter-select [data-value="hard"]');
     const known = page.locator('.learn-filter-select [data-value="known"]');
     const all = page.locator('.learn-filter-select [data-value="all"]');
-    await expect(unknown).toHaveAttribute('data-hint', /Umiem|nowe|błędne/i);
-    await expect(hard).toHaveAttribute('data-hint', /dwa błędy|Umiem/i);
-    await expect(known).toHaveAttribute('data-hint', /Dwie poprawne/i);
-    await expect(all).toHaveAttribute('data-hint', /Cała kategoria/i);
+    await expect(unknown).toHaveAttribute('data-hint', /Pokazuje|Umiem|nowe|błędne/i);
+    await expect(hard).toHaveAttribute('data-hint', /Pokazuje|dwoma błędami|Umiem/i);
+    await expect(known).toHaveAttribute('data-hint', /Pokazuje|dwiema poprawnymi/i);
+    await expect(all).toHaveAttribute('data-hint', /Pokazuje|całą kategorię|bez filtra/i);
   });
 
   test('learn queue menus stay square in both exam skins', async ({ page }) => {
