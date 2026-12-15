@@ -65,10 +65,10 @@ Opcjonalnie `-Https` dokłada TLS na **5174** i przekierowuje każdy adres HTTP 
 | Co | Ścieżka |
 |---|---|
 | Aplikacja i usługa | `C:\ProgramData\prawko` |
-| Excel + ZIP-y mediów z gov.pl | `C:\ProgramData\prawko\gov-cache` (kasowane przy `-Uninstall`; zostaw: `-KeepGovCache`) |
-| Rozpakowanie JPG/WMV (scratch) | `%TEMP%\prawko\raw` (kasowane po konwersji) |
+| Excel + ZIP-y mediów z gov.pl | `C:\ProgramData\prawko\gov-cache` |
+| Rozpakowanie JPG/WMV (scratch) | `%TEMP%\prawko\raw` |
 | Skonwertowane WebP / MP4 i JSON z Excela | `C:\ProgramData\prawko\src\media` oraz `src\data` |
-| FFmpeg przenośny (przy `-SyncGov` / `-MergeGov`, gdy nie ma w PATH) | `C:\ProgramData\prawko\tools` |
+| FFmpeg przenośny | `C:\ProgramData\prawko\tools` |
 
 Zwykły użytkownik **nie potrzebuje** drugiego klona gita. `-SyncGov` nie kopiuje mediów do folderu gita — tylko na serwer w ProgramData.
 
@@ -233,7 +233,7 @@ Gdy usługa już stoi, ponowne odpalenie **bez przełączników nic nie nadpisuj
 |---|---|
 | Aplikacja i launchd | `/usr/local/prawko` |
 | Excel + ZIP-y mediów z gov.pl | `/usr/local/prawko/gov-cache` |
-| Rozpakowanie JPG/WMV (scratch) | `$TMPDIR/prawko/raw` (kasowane po konwersji) |
+| Rozpakowanie JPG/WMV (scratch) | `$TMPDIR/prawko/raw` |
 | Skonwertowane WebP / MP4 i JSON z Excela | `/usr/local/prawko/src/media` oraz `src/data` |
 | plist | `/Library/LaunchDaemons/pl.prawko.word.plist` |
 
@@ -320,7 +320,7 @@ Pełna lista: `bash Install_Prawko.linux.sh --help`. Przełączniki jak na macOS
 | Aplikacja i systemd | `/opt/prawko` |
 | Unit | `/etc/systemd/system/prawko.service` |
 | Excel + ZIP-y mediów z gov.pl | `/opt/prawko/gov-cache` |
-| Rozpakowanie JPG/WMV (scratch) | `$TMPDIR/prawko/raw` (kasowane po konwersji) |
+| Rozpakowanie JPG/WMV (scratch) | `$TMPDIR/prawko/raw` |
 | Skonwertowane WebP / MP4 i JSON z Excela | `/opt/prawko/src/media` oraz `src/data` |
 | Tarball Node (gdy brak paczki 18+) | `/opt/prawko/tools/node` |
 
@@ -407,7 +407,7 @@ Obejrzane zdjęcie lub film ląduje w Cache Storage tej przeglądarki (następny
 
 W paczce MI brakuje dwóch plików: `!RS_Parking zastrzeżony.webp` oraz `5-9.2021.wmv` (w aplikacji `5-9.2021.mp4`, pytanie 13074). Excel podaje obie nazwy, w ZIP-ach z mediami ich nie ma. Jest tylko `5-9.2021 bis.wmv` do sąsiedniego pytania. Parser **nie wycina** przez to pytań — nazwa z Excela zostaje, żeby zadziałał CDN albo późniejsze uzupełnienie.
 
-Push na `main` odpala testy Playwright i wgrywa `src/` na GitHub Pages: [anabelmaz.github.io/prawko](https://anabelmaz.github.io/prawko/). Codzienna aplikacja to usługa na [http://localhost:5173](http://localhost:5173).
+Push na `main` odpala testy Playwright. GitHub Pages ([anabelmaz.github.io/prawko](https://anabelmaz.github.io/prawko/)) dostaje nowy `src/` tylko gdy w pushu jest zmiana pod `src/` (albo ręczne uruchomienie workflow). Codzienna aplikacja to usługa na [http://localhost:5173](http://localhost:5173).
 
 ---
 
@@ -587,10 +587,10 @@ Optional `-Https` adds TLS on **5174** and redirects every HTTP URL to the same 
 | What | Path |
 |---|---|
 | App and service | `C:\ProgramData\prawko` |
-| Excel + media ZIPs from gov.pl | `C:\ProgramData\prawko\gov-cache` (removed by `-Uninstall`; keep with `-KeepGovCache`) |
-| JPG/WMV unpack (scratch) | `%TEMP%\prawko\raw` (deleted after convert) |
+| Excel + media ZIPs from gov.pl | `C:\ProgramData\prawko\gov-cache` |
+| JPG/WMV unpack (scratch) | `%TEMP%\prawko\raw` |
 | Converted WebP / MP4 and Excel JSON | `C:\ProgramData\prawko\src\media` and `src\data` |
-| Portable FFmpeg (if `-SyncGov` / `-MergeGov` and none on PATH) | `C:\ProgramData\prawko\tools` |
+| Portable FFmpeg | `C:\ProgramData\prawko\tools` |
 
 A normal user does **not** need a second git clone. `-SyncGov` does not duplicate media next to the checkout.
 
@@ -739,7 +739,7 @@ If the service is already running, a second run **with no switches does not over
 |---|---|
 | App and launchd | `/usr/local/prawko` |
 | Excel + media ZIPs from gov.pl | `/usr/local/prawko/gov-cache` |
-| JPG/WMV unpack (scratch) | `$TMPDIR/prawko/raw` (deleted after convert) |
+| JPG/WMV unpack (scratch) | `$TMPDIR/prawko/raw` |
 | Converted WebP / MP4 and Excel JSON | `/usr/local/prawko/src/media` and `src/data` |
 | plist | `/Library/LaunchDaemons/pl.prawko.word.plist` |
 
@@ -824,7 +824,7 @@ All switches: `bash Install_Prawko.linux.sh --help`. Same flags as macOS (`--syn
 | App and systemd | `/opt/prawko` |
 | Unit | `/etc/systemd/system/prawko.service` |
 | Excel + media ZIPs from gov.pl | `/opt/prawko/gov-cache` |
-| JPG/WMV unpack (scratch) | `$TMPDIR/prawko/raw` (deleted after convert) |
+| JPG/WMV unpack (scratch) | `$TMPDIR/prawko/raw` |
 | Converted WebP / MP4 and Excel JSON | `/opt/prawko/src/media` and `src/data` |
 | Node tarball (if no distro Node 18+) | `/opt/prawko/tools/node` |
 
@@ -911,7 +911,7 @@ A viewed photo or film is stored in that browser’s Cache Storage (next/prev fr
 
 The ministry pack is missing two files: `!RS_Parking zastrzeżony.webp` and `5-9.2021.wmv` (the app looks up `5-9.2021.mp4`, question 13074). Excel names both, and the media ZIPs do not contain them. Only `5-9.2021 bis.wmv` is there, for the neighbouring question. The parser does **not** drop those questions — the Excel file name stays so the CDN or a later file can fill it.
 
-A push to `main` runs Playwright and publishes `src/` to GitHub Pages: [anabelmaz.github.io/prawko](https://anabelmaz.github.io/prawko/). Day-to-day use is the service at [http://localhost:5173](http://localhost:5173).
+A push to `main` runs Playwright. GitHub Pages ([anabelmaz.github.io/prawko](https://anabelmaz.github.io/prawko/)) updates only when the push touches `src/` (or you run the workflow manually). Day-to-day use is the service at [http://localhost:5173](http://localhost:5173).
 
 ---
 
