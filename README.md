@@ -65,7 +65,7 @@ Opcjonalnie `-Https` dokłada TLS na **5174** i przekierowuje każdy adres HTTP 
 | Co | Ścieżka |
 |---|---|
 | Aplikacja i usługa | `C:\ProgramData\prawko` |
-| Excel + ZIP-y mediów z gov.pl | `C:\ProgramData\prawko\gov-cache` (zostaje po `-Uninstall`) |
+| Excel + ZIP-y mediów z gov.pl | `C:\ProgramData\prawko\gov-cache` (kasowane przy `-Uninstall`; zostaw: `-KeepGovCache`) |
 | Rozpakowanie JPG/WMV (scratch) | `%TEMP%\prawko\raw` (kasowane po konwersji) |
 | Skonwertowane WebP / MP4 i JSON z Excela | `C:\ProgramData\prawko\src\media` oraz `src\data` |
 | FFmpeg przenośny (przy `-SyncGov` / `-MergeGov`, gdy nie ma w PATH) | `C:\ProgramData\prawko\tools` |
@@ -93,7 +93,8 @@ Zwykły użytkownik **nie potrzebuje** drugiego klona gita. `-SyncGov` nie kopiu
 | `-Https` | HTTPS na **5174**; HTTP 5173 zawsze 302 na ten sam host:ścieżka. Własne CA albo `-HttpsCert`+`-HttpsKey`. Wyłącznik: `httpsRedirect: false` w `local.json` |
 | `-HttpsCert` / `-HttpsKey` | Gotowy PEM (wymusza `-Https`) |
 | `-HttpsPort <n>` | Port TLS (domyślnie 5174) |
-| `-Uninstall` | Usuwa usługę i `C:\ProgramData\prawko` **oprócz** `gov-cache` |
+| `-Uninstall` | Usuwa usługę i cały `C:\ProgramData\prawko` (w tym `gov-cache`) |
+| `-KeepGovCache` | Przy `-Uninstall`: zostaw `gov-cache` (Excel + ZIP-y) |
 | `-NonInteractive` / `-Help` | Bez pauzy Enter / pełna pomoc |
 
 ### Uprawnienia
@@ -164,7 +165,7 @@ powershell -ExecutionPolicy Bypass -File .\Install_Prawko.windows.ps1 -Patch
 powershell -ExecutionPolicy Bypass -File .\Install_Prawko.windows.ps1 -Uninstall
 ```
 
-Znika usługa i `C:\ProgramData\prawko` (w tym FFmpeg z `-SyncGov`). `C:\ProgramData\prawko\gov-cache` oraz Git / Node / NSSM zostają.
+Znika usługa i cały `C:\ProgramData\prawko` (w tym `gov-cache` i FFmpeg z `-SyncGov`). Git / Node / NSSM zostają. Żeby zostawić Excel+ZIP-y: `-Uninstall -KeepGovCache`.
 
 ### HTTPS (osobny port)
 
@@ -586,7 +587,7 @@ Optional `-Https` adds TLS on **5174** and redirects every HTTP URL to the same 
 | What | Path |
 |---|---|
 | App and service | `C:\ProgramData\prawko` |
-| Excel + media ZIPs from gov.pl | `C:\ProgramData\prawko\gov-cache` (kept after `-Uninstall`) |
+| Excel + media ZIPs from gov.pl | `C:\ProgramData\prawko\gov-cache` (removed by `-Uninstall`; keep with `-KeepGovCache`) |
 | JPG/WMV unpack (scratch) | `%TEMP%\prawko\raw` (deleted after convert) |
 | Converted WebP / MP4 and Excel JSON | `C:\ProgramData\prawko\src\media` and `src\data` |
 | Portable FFmpeg (if `-SyncGov` / `-MergeGov` and none on PATH) | `C:\ProgramData\prawko\tools` |
@@ -614,7 +615,8 @@ A normal user does **not** need a second git clone. `-SyncGov` does not duplicat
 | `-Https` | HTTPS on **5174**; HTTP 5173 always 302 to the same host+path. Generated CA or `-HttpsCert`+`-HttpsKey`. Kill-switch: `httpsRedirect: false` in `local.json` |
 | `-HttpsCert` / `-HttpsKey` | Existing PEM (implies `-Https`) |
 | `-HttpsPort <n>` | TLS port (default 5174) |
-| `-Uninstall` | Remove the service and `C:\ProgramData\prawko` **except** `gov-cache` |
+| `-Uninstall` | Remove the service and all of `C:\ProgramData\prawko` (including `gov-cache`) |
+| `-KeepGovCache` | With `-Uninstall`: leave `gov-cache` (Excel + ZIPs) |
 | `-NonInteractive` / `-Help` | No Enter pause / full help |
 
 ### Privileges
@@ -669,7 +671,7 @@ powershell -ExecutionPolicy Bypass -File .\Install_Prawko.windows.ps1 -Patch
 powershell -ExecutionPolicy Bypass -File .\Install_Prawko.windows.ps1 -Uninstall
 ```
 
-Removes the service and `C:\ProgramData\prawko` (including FFmpeg from `-SyncGov`). `C:\ProgramData\prawko\gov-cache` and Git / Node / NSSM remain.
+Removes the service and all of `C:\ProgramData\prawko` (including `gov-cache` and FFmpeg from `-SyncGov`). Git / Node / NSSM remain. To keep Excel+ZIPs: `-Uninstall -KeepGovCache`.
 
 ### HTTPS (separate port)
 

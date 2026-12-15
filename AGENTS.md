@@ -7,7 +7,7 @@ Day-to-day product is the local service at http://localhost:5173 (`C:\ProgramDat
 ## Project Structure
 - `src/` — PWA (vanilla JS). Served locally; also published to GitHub Pages on push to `main`
 - `scripts/` — data pipeline (Excel→JSON, media conversion)
-- Ministry Excel + media ZIPs: `C:\ProgramData\prawko\gov-cache` (Windows), `/usr/local/prawko/gov-cache` (macOS), `/opt/prawko/gov-cache` (Linux). Survives uninstall. Filling that cache (`download-gov -ExcelOnly` / `--excel-only`) does not require the HTTP service. `parse-excel` with no `-OutDir` writes question JSON into the checkout `src/data`. `-SyncGov` parses into the server `src/data` and does not write the checkout. Unpack JPG/WMV only in TEMP for convert-media, then delete. WebP/MP4 go to `src/media` on the server. Low disk: scripts abort.
+- Ministry Excel + media ZIPs: `C:\ProgramData\prawko\gov-cache` (Windows), `/usr/local/prawko/gov-cache` (macOS), `/opt/prawko/gov-cache` (Linux). Removed by default uninstall; keep with `-KeepGovCache` / `--keep-gov-cache`. Filling that cache (`download-gov -ExcelOnly` / `--excel-only`) does not require the HTTP service. `parse-excel` with no `-OutDir` writes question JSON into the checkout `src/data`. `-SyncGov` parses into the server `src/data` and does not write the checkout. Unpack JPG/WMV only in TEMP for convert-media, then delete. WebP/MP4 go to `src/media` on the server. Low disk: scripts abort.
 - Converted media for the app: `C:\ProgramData\prawko\src\media` (Windows), `/usr/local/prawko/src/media` (macOS), `/opt/prawko/src/media` (Linux). Git `src/media` stays empty.
 
 ## Key Rules

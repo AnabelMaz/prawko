@@ -21,6 +21,7 @@ NODE_DIST_VER="v24.21.0"
 HELP=0
 NONINTERACTIVE=0
 UNINSTALL=0
+KEEP_GOV_CACHE=0
 SYNC_GOV=0
 SYNC_SCOPE="full"
 SYNC_USE_CACHE=0
@@ -115,7 +116,8 @@ FLAGS (same as Install_Prawko.windows.ps1 on Windows)
   --https-cert <pem>     Existing certificate (implies --https). Pair with --https-key.
   --https-key <pem>      Existing private key.
   --https-port <n>       HTTPS listen port (default ${HTTPS_PORT}). HTTP stays on ${LISTEN_PORT}.
-  --uninstall            Removes systemd and ${TARGET_DIR} except gov-cache (Excel + media ZIPs). Distro Git and Node stay. Node tarball in tools/ is removed with the directory.
+  --uninstall            Removes systemd and ${TARGET_DIR}, including gov-cache (Excel + media ZIPs). Distro Git and Node stay. Node tarball in tools/ is removed with the directory. Keep the cache: --keep-gov-cache.
+  --keep-gov-cache       With --uninstall: leave gov-cache (Excel + ZIPs) on disk.
   --non-interactive      No Enter pause at the end.
   --help                 This help.
 
@@ -149,6 +151,7 @@ while [ $# -gt 0 ]; do
     --help|-h|-Help) HELP=1; shift ;;
     --non-interactive|-NonInteractive) NONINTERACTIVE=1; shift ;;
     --uninstall|-Uninstall) UNINSTALL=1; shift ;;
+    --keep-gov-cache|-KeepGovCache) KEEP_GOV_CACHE=1; shift ;;
     --sync-gov|-SyncGov) SYNC_GOV=1; shift ;;
     --sync-scope|-SyncScope)
       [ $# -ge 2 ] || die "--sync-scope requires questions, media, or full"
@@ -1360,18 +1363,31 @@ do_uninstall() {
   say_c "=== UNINSTALL: removing systemd and the Prawko directory ==="
   stop_service
   if [ -d "$TARGET_DIR" ]; then
-    say_y "Removing $TARGET_DIR (keeping gov-cache) ..."
-    find "$TARGET_DIR" -mindepth 1 -maxdepth 1 ! -name gov-cache -exec rm -rf {} +
-    if [ ! -e "$TARGET_DIR/gov-cache" ]; then
+    if [ "$KEEP_GOV_CACHE" -eq 1 ]; then
+      say_y "Removing $TARGET_DIR (keeping gov-cache) ..."
+      find "$TARGET_DIR" -mindepth 1 -maxdepth 1 ! -name gov-cache -exec rm -rf {} +
+      if [ ! -e "$TARGET_DIR/gov-cache" ]; then
+        rm -rf "$TARGET_DIR"
+      fi
+    else
+      say_y "Removing $TARGET_DIR (including gov-cache) ..."
       rm -rf "$TARGET_DIR"
     fi
   fi
-  if [ -e "$TARGET_DIR" ] && [ ! -e "$TARGET_DIR/gov-cache" ]; then
+  if [ "$KEEP_GOV_CACHE" -eq 1 ]; then
+    if [ -e "$TARGET_DIR/src/index.html" ]; then
+      die "Could not remove $TARGET_DIR."
+    fi
+  elif [ -e "$TARGET_DIR" ]; then
     die "Could not remove $TARGET_DIR."
   fi
   say_g "Removed service $SERVICE_NAME and the application directory."
   say_d "Distro Git and Node stay. FFmpeg/Node under $TARGET_DIR/tools go away with the folder."
-  say_d "gov-cache (Excel + ZIPs) stays in $TARGET_DIR/gov-cache if it existed."
+  if [ "$KEEP_GOV_CACHE" -eq 1 ]; then
+    say_d "gov-cache (Excel + ZIPs) stays in $TARGET_DIR/gov-cache if it existed (--keep-gov-cache)."
+  else
+    say_d "gov-cache (Excel + ZIPs) was removed with the install. To keep it next time: --keep-gov-cache."
+  fi
 }
 
 publish_gov_questions() {
@@ -1435,7 +1451,7 @@ publish_gov_install() {
   set_local_media_base "$TARGET_DIR"
   say_g "Done. Server question JSON was parsed from the ministry Excel."
   say_d "The checkout src/data was not changed. The next --patch copies question JSON from contrib over this server and leaves media/."
-  say_d "Excel and ZIPs stay in $GOV_DATA after --uninstall."
+  say_d "Excel and ZIPs live in $GOV_DATA until --uninstall (use --keep-gov-cache to leave them)."
 }
 
 publish_sync_gov_media() {
@@ -1587,6 +1603,7 @@ if ! is_root && need_root_for_default; then
   args=()
   [ "$NONINTERACTIVE" -eq 1 ] && args+=(--non-interactive)
   [ "$UNINSTALL" -eq 1 ] && args+=(--uninstall)
+  [ "$KEEP_GOV_CACHE" -eq 1 ] && args+=(--keep-gov-cache)
   [ "$SYNC_GOV" -eq 1 ] && args+=(--sync-gov)
   [ "$SYNC_GOV" -eq 1 ] && [ "$SYNC_SCOPE" != "full" ] && args+=(--sync-scope "$SYNC_SCOPE")
   [ "$SYNC_USE_CACHE" -eq 1 ] && args+=(--sync-use-cache)

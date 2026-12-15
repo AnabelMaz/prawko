@@ -3,6 +3,7 @@ param(
     [switch]$Help,
     [switch]$NonInteractive,
     [switch]$Uninstall,
+    [switch]$KeepGovCache,
     [switch]$SyncGov,
     [ValidateSet('Questions', 'Media', 'Full')]
     [string]$SyncScope = 'Full',
@@ -159,8 +160,10 @@ SWITCHES
   -HttpsPort <n>    HTTPS listen port (default 5174). HTTP stays on 5173.
 
   -Uninstall        Removes the PrawkoWORDService service and C:\ProgramData\prawko
-                    except gov-cache (Excel + media ZIPs). FFmpeg in tools\ goes away.
-                    Git/Node/NSSM stay on the system.
+                    including gov-cache (Excel + media ZIPs). FFmpeg in tools\ goes away.
+                    Git/Node/NSSM stay on the system. Keep the cache: -KeepGovCache.
+
+  -KeepGovCache     With -Uninstall: leave gov-cache (Excel + ZIPs) on disk.
 
   -NonInteractive   No Enter pause at the end (scripts, scheduled task).
 
@@ -1675,6 +1678,7 @@ if (($Uninstall -or $installingServer -or $httpsOnInstalled) -and -not (Test-IsA
     $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"")
     if ($NonInteractive) { $argList += "-NonInteractive" }
     if ($Uninstall) { $argList += "-Uninstall" }
+    if ($KeepGovCache) { $argList += "-KeepGovCache" }
     if ($SyncGov) { $argList += "-SyncGov"; if ($SyncScope -ne 'Full') { $argList += "-SyncScope"; $argList += $SyncScope } }
     if ($SyncUseCache) { $argList += "-SyncUseCache" }
     if ($DropMissingMedia) { $argList += "-DropMissingMedia" }
@@ -2899,7 +2903,7 @@ function Publish-GovInstall {
     Set-LocalMediaBase -root $targetDir
     Write-Host "Done. Server: JSON + media from gov.pl." -ForegroundColor Green
     Write-Host "contrib\src\data was not changed. The next -Patch copies question JSON from contrib over this server and leaves media\." -ForegroundColor Gray
-    Write-Host "Excel and ZIPs stay in $govDir after -Uninstall." -ForegroundColor Gray
+    Write-Host "Excel and ZIPs live in $govDir until -Uninstall (use -KeepGovCache to leave them)." -ForegroundColor Gray
 }
 
 function Publish-SyncGovMedia {
@@ -3031,25 +3035,40 @@ function Invoke-Uninstall {
 
     Start-Sleep -Seconds 2
 
+    $govCachePath = Join-Path $targetDir "gov-cache"
     if (Test-Path $targetDir) {
-        Write-Host "Removing $targetDir (keeping gov-cache) ..." -ForegroundColor Yellow
-        Get-ChildItem -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -ne "gov-cache" } |
-            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-        $left = @(Get-ChildItem -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue)
-        if ($left.Count -eq 0) {
-            Remove-Item -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue
+        if ($KeepGovCache) {
+            Write-Host "Removing $targetDir (keeping gov-cache) ..." -ForegroundColor Yellow
+            Get-ChildItem -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -ne "gov-cache" } |
+                ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+            $left = @(Get-ChildItem -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue)
+            if ($left.Count -eq 0) {
+                Remove-Item -LiteralPath $targetDir -Force -ErrorAction SilentlyContinue
+            }
+        } else {
+            Write-Host "Removing $targetDir (including gov-cache) ..." -ForegroundColor Yellow
+            Remove-Item -LiteralPath $targetDir -Recurse -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $targetDir) {
+                & cmd.exe /c "rmdir /s /q `"$targetDir`""
+            }
         }
     }
-    if ((Test-Path $targetDir) -and -not (Test-Path (Join-Path $targetDir "gov-cache"))) {
-        & cmd.exe /c "rmdir /s /q `"$targetDir`""
-    }
-    if ((Test-Path $targetDir) -and -not (Test-Path (Join-Path $targetDir "gov-cache")) -and -not (Test-Path (Join-Path $targetDir "src\index.html"))) {
+    $appStillThere = Test-Path (Join-Path $targetDir "src\index.html")
+    if ($KeepGovCache) {
+        if ($appStillThere) {
+            throw "Could not remove $targetDir. Close Cursor/the browser if that folder is open and try again."
+        }
+    } elseif (Test-Path $targetDir) {
         throw "Could not remove $targetDir. Close Cursor/the browser if that folder is open and try again."
     }
 
     Write-Host "Removed service $serviceName and the application directory." -ForegroundColor Green
-    Write-Host "gov-cache (Excel + ZIPs) is kept under $targetDir\gov-cache if it existed." -ForegroundColor Gray
+    if ($KeepGovCache) {
+        Write-Host "gov-cache (Excel + ZIPs) is kept under $govCachePath if it existed (-KeepGovCache)." -ForegroundColor Gray
+    } else {
+        Write-Host "gov-cache (Excel + ZIPs) was removed with the install. To keep it next time: -KeepGovCache." -ForegroundColor Gray
+    }
     Write-Host "Git, Node and NSSM stay (they were on the system or installed globally)." -ForegroundColor Gray
     Write-Host "FFmpeg from tools\ in the Prawko directory was removed with the folder." -ForegroundColor Gray
 }

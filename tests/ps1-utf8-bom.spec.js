@@ -122,11 +122,16 @@ test('ministry Excel and ZIPs live in server gov-cache; unpack is TEMP; scripts 
   expect(parsePy).not.toMatch(/default="gov-data\/baza_pytan\.xlsx"/);
   const windows = fs.readFileSync(path.join(ROOT, 'Install_Prawko.windows.ps1'), 'utf8');
   expect(windows).not.toMatch(/Get-GovDataOverflowRoot/);
-  expect(windows).toMatch(/keeping gov-cache/);
+  expect(windows).toMatch(/KeepGovCache/);
+  expect(windows).toMatch(/including gov-cache/);
   expect(windows).toMatch(/Join-Path \$targetDir "gov-cache"/);
   expect(windows).toMatch(/prawko\\gov-json/);
   const linux = fs.readFileSync(path.join(ROOT, 'Install_Prawko.linux.sh'), 'utf8');
   const macos = fs.readFileSync(path.join(ROOT, 'Install_Prawko.macos.sh'), 'utf8');
+  expect(linux).toMatch(/keep-gov-cache/);
+  expect(macos).toMatch(/keep-gov-cache/);
+  expect(linux).toMatch(/including gov-cache/);
+  expect(macos).toMatch(/including gov-cache/);
   expect(linux).toMatch(/TARGET_DIR\/gov-cache/);
   expect(macos).toMatch(/TARGET_DIR\/gov-cache/);
   expect(linux).not.toMatch(/\$GOV_DATA\/raw/);
