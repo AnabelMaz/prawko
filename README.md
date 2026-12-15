@@ -96,7 +96,9 @@ Zwykły użytkownik **nie potrzebuje** drugiego klona gita. `-SyncGov` nie kopiu
 | `-Uninstall` | Usuwa usługę i `C:\ProgramData\prawko` **oprócz** `gov-cache` |
 | `-NonInteractive` / `-Help` | Bez pauzy Enter / pełna pomoc |
 
-Administrator przy **pierwszej instalacji serwera**, `-Uninstall` albo `-Https`.
+### Uprawnienia
+
+Przy pierwszej instalacji serwera oraz przy `-Uninstall` i `-Https` uruchom instalator jako administrator.
 
 ### Gov.pl na serwerze (opcjonalnie, kilka GB)
 
@@ -247,7 +249,11 @@ bash Install_Prawko.macos.sh --patch
 bash Install_Prawko.macos.sh --https
 ```
 
-`--sync-gov` i `--merge-gov` wymagają **Pythona**. Sudo przy pierwszej instalacji serwera, `--uninstall` albo `--https`.
+`--sync-gov` i `--merge-gov` wymagają **Pythona**.
+
+### Uprawnienia
+
+Przy pierwszej instalacji serwera oraz przy `--uninstall` i `--https` skrypt poprosi o hasło administratora (sudo).
 
 ### Instalacja dla dewelopera (macOS)
 
@@ -611,7 +617,9 @@ A normal user does **not** need a second git clone. `-SyncGov` does not duplicat
 | `-Uninstall` | Remove the service and `C:\ProgramData\prawko` **except** `gov-cache` |
 | `-NonInteractive` / `-Help` | No Enter pause / full help |
 
-Administrator for the **first server install**, `-Uninstall`, or `-Https`.
+### Privileges
+
+For the first server install, and for `-Uninstall` or `-Https`, run the installer as Administrator.
 
 ### Optional local ministry pack (several GB)
 
@@ -746,7 +754,11 @@ bash Install_Prawko.macos.sh --patch
 bash Install_Prawko.macos.sh --https
 ```
 
-`--sync-gov` and `--merge-gov` need **Python**. Sudo on first server install, `--uninstall`, or `--https`.
+`--sync-gov` and `--merge-gov` need **Python**.
+
+### Privileges
+
+For the first server install, and for `--uninstall` or `--https`, the script will ask for the administrator password (sudo).
 
 ### Developer install (macOS)
 
